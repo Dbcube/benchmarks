@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Default lives in .env; runtime is overridden by src/config.js (datasourceUrl)
+  // so the PG* env vars steer Prisma to the exact same database as everyone else.
+  url      = env("DATABASE_URL")
+}
+
+model users {
+  id      Int      @id @default(autoincrement())
+  uuid    String?
+  name    String
+  email   String   @unique
+  age     Int?
+  status  String   @default("active")
+  balance Int      @default(0)
+  orders  orders[]
+}
+
+model orders {
+  id      Int    @id @default(autoincrement())
+  uuid    String?
+  user_id Int
+  product String
+  total   Int    @default(0)
+  user    users  @relation(fields: [user_id], references: [id])
+
+  @@index([user_id])
+}
+
+model bulk_sink {
+  id    Int     @id @default(autoincrement())
+  uuid  String?
+  n     Int
+  label String
+}

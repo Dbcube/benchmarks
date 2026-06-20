@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+
+# Dbcube runtime: native engine binaries are downloaded per-platform on install
+# (never commit them — they're OS/arch specific and not part of the benchmark)
+.dbcube/
+
+# Prisma generated client
+prisma/generated/
+
+# local scratch result dumps (the canonical results/latest.* ARE committed)
+results-*.txt
+results/runs/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log

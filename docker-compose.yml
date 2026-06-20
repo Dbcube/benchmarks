@@ -1,0 +1,40 @@
+# PostgreSQL 16 for the DBCube benchmarks.
+#
+#   docker compose up -d --wait      # start, wait until healthy
+#   docker compose down -v           # stop and remove the volume
+#
+# The cross-ORM comparison (DBCube vs Prisma / Drizzle / TypeORM / Knex) runs on
+# PostgreSQL — the engine all five libraries support first-class, which is what
+# makes the comparison fair. That's why this file ships a single, focused
+# service: every contender hits the exact same database.
+#
+# Port 30046 is used (instead of the default 5432) to avoid colliding with a
+# PostgreSQL you may already run locally. The benchmark connects to:
+#   host=127.0.0.1  port=30046  user=postgres  password=dbcube_test  db=bench
+#
+# Credentials are intentionally throwaway: this container is meant to be
+# created, benchmarked and destroyed. Do not reuse them for anything real.
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: dbcube-bench-postgres
+    ports:
+      - "30046:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dbcube_test
+      # The 'bench' database itself is created by `npm run prepare:db`.
+      POSTGRES_DB: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - dbcube-bench-pgdata:/var/lib/postgresql/data
+
+volumes:
+  # Data persists across restarts. For a pristine slate run `npm run db:down`
+  # (which removes this volume) then `db:up` again.
+  dbcube-bench-pgdata:

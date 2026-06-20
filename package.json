@@ -1,0 +1,27 @@
+{
+  "name": "dbcube-benchmarks",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Reproducible benchmarks: DBCube vs Prisma, Drizzle, TypeORM and Knex against a real PostgreSQL database.",
+  "scripts": {
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down -v",
+    "prepare:db": "node src/prepare-db.js",
+    "prisma:generate": "prisma generate",
+    "bench": "node src/prepare-db.js && node src/run.js",
+    "bench:quick": "node src/prepare-db.js && node src/run.js --quick"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@prisma/client": "^6.0.0",
+    "dbcube": "^5.2.1",
+    "drizzle-orm": "latest",
+    "knex": "^3.1.0",
+    "koffi": "^3.0.2",
+    "pg": "^8.13.0",
+    "typeorm": "^0.3.20"
+  },
+  "devDependencies": {
+    "prisma": "^6.0.0"
+  }
+}
