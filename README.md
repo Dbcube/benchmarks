@@ -261,4 +261,17 @@ benchmarks/
 
 ## License
 
-MIT. Use it, fork it, prove us wrong.
+The benchmark code in this repository is MIT — use it, fork it, prove us wrong.
+
+### ⚖️ The native engine binary is proprietary — no reverse engineering
+
+Dbcube runs its queries through a **native engine binary** (the Rust core,
+downloaded automatically on install). That binary is **not** MIT-licensed; it is
+**proprietary** software and the protected intellectual property of Dbcube.
+
+Decompiling, disassembling, decompressing, deobfuscating or otherwise
+reverse-engineering the binary — or attempting to extract or reconstruct its
+source code, internal structure, algorithms or data formats — is **strictly
+prohibited and illegal**, and infringes Dbcube's intellectual property rights
+(copyright and trade secrets). You may use it only, as distributed, through the
+public `dbcube` API. (Benchmarking it is, of course, encouraged.)
