@@ -4,9 +4,8 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  // Default lives in .env; runtime is overridden by src/config.js (datasourceUrl)
-  // so the PG* env vars steer Prisma to the exact same database as everyone else.
-  url      = env("DATABASE_URL")
+  // Prisma 7: the connection is passed at runtime through the pg driver adapter
+  // (src/contenders/prisma.js), built from src/config.js like every other contender.
 }
 
 model users {

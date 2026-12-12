@@ -8,9 +8,8 @@ node_modules/
 # Prisma generated client
 prisma/generated/
 
-# local scratch result dumps (the canonical results/latest.* ARE committed)
+# local scratch result dumps (results/latest.*, results/runs/ and results/summary.* ARE committed)
 results-*.txt
-results/runs/
 
 # OS / editor noise
 .DS_Store

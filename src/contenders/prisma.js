@@ -1,9 +1,10 @@
 /**
- * Prisma adapter. Idiomatic Prisma Client for every operation. The pool is
- * pinned to 10 via connection_limit in cfg.url (Prisma's default is
- * num_cpus*2+1, which would be an unfair edge), matching everyone else.
+ * Prisma adapter. Idiomatic Prisma Client for every operation. Prisma 7 talks to
+ * PostgreSQL through the official pg driver adapter; its pool is pinned to the
+ * same budget as everyone else (cfg.POOL_MAX).
  */
 const { PrismaClient } = require('@prisma/client');
+const { PrismaPg } = require('@prisma/adapter-pg');
 const cfg = require('../config');
 
 let prisma;
@@ -14,8 +15,12 @@ module.exports = {
     version: () => JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'node_modules', '@prisma/client', 'package.json'), 'utf8')).version,
 
     async setup() {
-        // datasourceUrl honours the PG* env overrides (same URL as everyone else)
-        prisma = new PrismaClient({ datasourceUrl: cfg.url });
+        // Same host/port/credentials and pool budget as every other contender
+        const adapter = new PrismaPg({
+            host: cfg.HOST, port: cfg.PORT, user: cfg.USER, password: cfg.PASSWORD,
+            database: cfg.DATABASE, max: cfg.POOL_MAX,
+        });
+        prisma = new PrismaClient({ adapter });
         await prisma.$queryRaw`SELECT 1`; // conexión caliente antes de medir
     },
 

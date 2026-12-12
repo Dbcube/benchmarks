@@ -9,12 +9,13 @@ and Knex** — running against a **real PostgreSQL 16** database.
 > budget. The only variable is the library.
 
 ```bash
-git clone <this-repo> && cd benchmarks
+git clone https://github.com/Dbcube/benchmarks && cd benchmarks
 npm install
 npm run db:up          # PostgreSQL 16 in Docker (port 30046)
 npm run prepare:db     # create + seed the bench database
 npx prisma generate
-npm run bench          # full run (~3-4 min)   |   npm run bench:quick (~1 min)
+npm run bench          # full run (~2 min)   |   npm run bench:quick (~1 min)
+npm run bench:summary  # median of all your full runs
 ```
 
 Results are written to [`results/latest.md`](results/latest.md) (table) and
@@ -25,42 +26,43 @@ the database down with `npm run db:down`.
 
 ## TL;DR — what we found
 
-On the reference machine below, Dbcube is:
+December 2026, against the latest version of every library (Dbcube 6.0.0 ·
+Prisma 7.10.1 · Drizzle 0.45.4 · TypeORM 1.1.4 · Knex 3.3.0), median of 3 full runs:
 
-- **The fastest at reads** — primary-key lookups, filtered lists and counts are
-  consistently #1 of all five libraries.
-- **The fastest at transactions, by a wide margin** — `db.batch()` commits a
-  whole sequence of writes in **one network round-trip** instead of several
-  (~2× faster than the next-best contender here).
-- **The fastest under concurrency** — 100 parallel lookups scale cleanly instead
-  of serializing.
-- **Faster than Prisma on every operation in this run**, and within noise of the
-  fastest contender on the few it doesn't lead.
+- **Fastest in 5 of 9 operations**: primary-key lookups, counts, single inserts,
+  single updates and transactions. Two of those (primary-key lookups and single
+  inserts) are ties with Knex, within 3%.
+- **Transactions, by a wide margin**: `db.batch()` commits begin + writes + commit
+  in **one network round-trip**, about 1.9× faster than Prisma here.
+- **Faster than Prisma in 7 of 9 operations.**
 
-It is **not** first at everything, and we say exactly where — see
-[Reading the numbers](#reading-the-numbers-the-honest-version). Raw throughput
-on bulk inserts goes to Knex (it sits right on top of the driver). That's the
-point of publishing the code: **run it on your hardware and check.**
+It is **not** first at everything, and we say exactly where. Knex wins filtered
+lists, relation loading and bulk inserts. **Prisma 7 is now clearly ahead under
+concurrency** (about 1.9× faster on 100 parallel lookups), and that is our main
+performance target. See [Reading the numbers](#reading-the-numbers-the-honest-version),
+then **run it on your hardware and check.**
 
 ---
 
 ## Reference results
 
-Full run, median latency in **milliseconds (lower is better)**. **Bold** = fastest of
-all five. Measured on: Windows 11 · Node 22 · PostgreSQL 16 (Docker) · pool ≤ 10.
-Library versions are recorded in [`results/latest.json`](results/latest.json).
+Median latency in **milliseconds (lower is better)**. **Bold** = fastest of all five.
+Each cell is the **median of 3 full runs** ([`results/summary.md`](results/summary.md),
+built by `npm run bench:summary` from the runs in [`results/runs/`](results/runs/)),
+so no single run was hand-picked. Measured on: Windows 11 · Node 26 · PostgreSQL 16
+(Docker) · pool ≤ 10.
 
 | Operation | Dbcube | Prisma | Drizzle | TypeORM | Knex |
 |---|---:|---:|---:|---:|---:|
-| SELECT by primary key | **1.15** | 1.85 | 1.27 | 1.24 | 1.25 |
-| Filtered list (WHERE + ORDER + LIMIT 20) | **1.10** | 1.53 | 1.17 | 1.16 | 1.31 |
-| COUNT with filter | **0.83** | 1.09 | 1.01 | 1.04 | 1.12 |
-| Relation load (50 users + their orders) | 4.00 | 5.31 | 3.34 | 3.69 | **3.12** |
-| INSERT single row | 1.64 | 2.00 | 1.72 | **1.59** | 1.72 |
-| UPDATE by primary key | 1.69 | 2.44 | 1.62 | 1.93 | **1.53** |
-| Transaction (2 atomic updates) | **2.15** | 4.70 | 4.07 | 5.58 | 4.55 |
-| Bulk INSERT 1,000 rows | 16.48 | 23.63 | 29.52 | 13.57 | **7.40** |
-| 100 concurrent PK lookups (per round) | **8.29** | 9.35 | 24.11 | 22.97 | 18.18 |
+| SELECT by primary key | **0.64** | 0.83 | 0.70 | 0.75 | 0.65 |
+| Filtered list (WHERE+ORDER+LIMIT 20) | 0.88 | 0.95 | 0.93 | 0.94 | **0.85** |
+| COUNT with filter | **0.72** | 0.89 | 0.75 | 0.77 | 0.76 |
+| Relation load: 50 users + orders | 2.89 | 2.70 | 2.68 | 2.56 | **2.22** |
+| INSERT single row | **1.23** | 1.43 | 1.32 | 1.40 | 1.26 |
+| UPDATE by primary key | **1.24** | 1.47 | 1.33 | 1.44 | 1.30 |
+| Transaction (2 atomic updates) | **1.89** | 3.66 | 3.01 | 3.09 | 3.28 |
+| Bulk INSERT 1,000 rows | 12.20 | 31.57 | 21.89 | 11.08 | **6.22** |
+| 100 concurrent lookups (per round) | 7.30 | **3.81** | 17.63 | 16.31 | 14.77 |
 
 > **Numbers move with hardware, OS, Docker settings and background load.** These
 > are *our* numbers on *our* machine — treat them as a starting point, not gospel.
@@ -160,7 +162,8 @@ npm install            # install all five libraries + the harness
 npm run db:up          # start PostgreSQL 16 on localhost:30046, wait until healthy
 npm run prepare:db     # create the `bench` db, build the schema, seed the data
 npx prisma generate    # generate Prisma's client (one-time, after install)
-npm run bench          # the full benchmark
+npm run bench          # the full benchmark (repeat it 2-3 times)
+npm run bench:summary  # median of your full runs → results/summary.md
 ```
 
 `npm run bench` re-seeds the database first, so every run starts from the exact
@@ -185,22 +188,22 @@ to get out of sync.
 ## Reading the numbers (the honest version)
 
 **Where Dbcube leads:**
-- **Reads** — primary-key lookups, filtered lists and counts are the fastest of
-  all five. This is the bulk of what most apps actually do.
-- **Transactions** — fastest by a wide margin. `db.batch()` ships begin + writes
-  + commit as **one round-trip**; the others pay multiple. (~43% faster than
-  Prisma here.)
-- **Versus Prisma specifically** — Dbcube is faster on the large majority of
-  operations and within measurement noise on the rest.
+- **Transactions**: fastest by a wide margin. `db.batch()` ships begin + writes +
+  commit as **one round-trip**; the others pay several.
+- **Single-row writes and counts**: fastest on UPDATE and COUNT; INSERT is a tie
+  with Knex.
+- **Primary-key lookups**: a tie with Knex (0.64 vs 0.65 ms), ahead of the rest.
 
 **Where Dbcube is NOT first — no spin:**
-- **Bulk INSERT**: **Knex wins** (~8ms). It's a thin layer over the raw driver
-  with no plan/validation step, so for a tight loop of `INSERT`s it's hard to
-  beat. Dbcube (~14ms) still beats Prisma (~25ms) and Drizzle (~27ms).
-- **Relation load**: Knex/Drizzle edge ahead; Dbcube comfortably beats Prisma.
-- **Single update / concurrency**: a tight cluster between the leaders — Dbcube,
-  Prisma, Drizzle, TypeORM and Knex all land within a millisecond or two.
-  Treat ties as ties.
+- **Concurrency**: **Prisma 7 wins clearly** (3.81 vs 7.30 ms per round of 100
+  lookups). Prisma's new architecture made a big jump here; closing this gap is
+  the next engine milestone.
+- **Bulk INSERT**: **Knex wins** (~6 ms). It's a thin layer over the raw driver,
+  hard to beat in a tight insert loop. Dbcube (~12 ms) still beats Prisma (~32 ms)
+  and Drizzle (~22 ms).
+- **Relation load and filtered lists**: Knex is ahead; on relations Prisma,
+  Drizzle and TypeORM are too. Differences on the list query are within a few
+  hundredths of a millisecond.
 
 If your run disagrees with ours, that's expected and useful — hardware differs.
 Please share it. This benchmark is part of our engineering loop, not a marketing
@@ -212,8 +215,8 @@ asset: every number is produced by the commands above, on code you can read.
 
 Every other library in this comparison runs query building, SQL generation and
 row decoding **in the Node.js event loop**, through a JavaScript driver. Dbcube
-moves that work into a **native engine** that the JS side only talks to — it
-describes the query, the engine executes it. That's why read latency and
+moves that work into a **native engine written in Rust**, loaded inside the Node.js
+process as an addon — the JS side describes the query, the engine executes it. That's why read latency and
 transaction round-trips come out ahead, and why the gap is widest exactly where
 per-query overhead dominates.
 
@@ -231,6 +234,7 @@ benchmarks/
 │   ├── config.js              single source of truth for the connection + pool
 │   ├── prepare-db.js          creates + seeds the bench database (plain SQL)
 │   ├── run.js                 harness: warmup, timing, stats, md/json export
+│   ├── aggregate.js           median of several full runs → results/summary.*
 │   └── contenders/            one adapter per library — audit these!
 │       ├── dbcube.js
 │       ├── prisma.js
@@ -238,8 +242,9 @@ benchmarks/
 │       ├── typeorm.js
 │       └── knex.js
 └── results/
-    ├── latest.md              human-readable table (regenerated each run)
-    └── latest.json            raw medians/p95/throughput + environment
+    ├── latest.md / .json      the last run (regenerated each run)
+    ├── runs/                  every full run, kept for the summary
+    └── summary.md / .json     median of the full runs (the published numbers)
 ```
 
 ---
@@ -263,15 +268,7 @@ benchmarks/
 
 The benchmark code in this repository is MIT — use it, fork it, prove us wrong.
 
-### ⚖️ The native engine binary is proprietary — no reverse engineering
-
-Dbcube runs its queries through a **native engine binary** (the Rust core,
-downloaded automatically on install). That binary is **not** MIT-licensed; it is
-**proprietary** software and the protected intellectual property of Dbcube.
-
-Decompiling, disassembling, decompressing, deobfuscating or otherwise
-reverse-engineering the binary — or attempting to extract or reconstruct its
-source code, internal structure, algorithms or data formats — is **strictly
-prohibited and illegal**, and infringes Dbcube's intellectual property rights
-(copyright and trade secrets). You may use it only, as distributed, through the
-public `dbcube` API. (Benchmarking it is, of course, encouraged.)
+Dbcube itself, native engines included, is open source under the
+[Apache License 2.0](https://github.com/Dbcube/Dbcube/blob/main/LICENSE): read the
+engine you are benchmarking at
+[github.com/Dbcube/Dbcube/tree/main/engines](https://github.com/Dbcube/Dbcube/tree/main/engines).

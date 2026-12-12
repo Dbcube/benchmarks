@@ -155,6 +155,12 @@ async function main() {
         versions: Object.fromEntries(contenders.map(c => [c.name, c.version()])),
     };
     fs.writeFileSync(path.join(outDir, 'latest.json'), JSON.stringify({ meta, results }, null, 2));
+    // Every full run is also kept, so `npm run bench:summary` can combine several runs
+    if (!QUICK) {
+        const runsDir = path.join(outDir, 'runs');
+        fs.mkdirSync(runsDir, { recursive: true });
+        fs.writeFileSync(path.join(runsDir, `${meta.date.replace(/[:.]/g, '-')}.json`), JSON.stringify({ meta, results }, null, 2));
+    }
 
     // Markdown table
     let md = `# Benchmark results\n\n`;
